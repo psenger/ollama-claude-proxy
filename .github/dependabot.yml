@@ -4,6 +4,8 @@ updates:
     directory: "/"
     schedule:
       interval: "weekly"
+    assignees:
+      - "psenger"
     labels:
       - "dependencies"
       - "python"
@@ -11,5 +13,7 @@ updates:
     directory: "/"
     schedule:
       interval: "weekly"
+    assignees:
+      - "psenger"
     labels:
       - "dependencies"
