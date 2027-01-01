@@ -35,6 +35,22 @@ This repository uses **trunk-based development** on **`main`**:
 - Keep commits signed (GPG/SSH).
 - Pull requests are **squash-merged** into `main`, and branches are automatically deleted after merge.
 
+## Releasing
+
+Releases use Semantic Versioning (`vMAJOR.MINOR.PATCH`) triggered by pushing a signed tag on `main`:
+
+1. Update `version` in `pyproject.toml` on a short-lived branch and merge the PR into `main`.
+2. Pull the latest `main`:
+   ```bash
+   git checkout main && git pull
+   ```
+3. Create and push a signed version tag matching `pyproject.toml`:
+   ```bash
+   git tag -s v0.1.0 -m "Release v0.1.0"
+   git push origin v0.1.0
+   ```
+4. GitHub Actions (`.github/workflows/release.yml`) will verify the tag matches `pyproject.toml`, run `ruff` and `pytest` (90% coverage gate), build the package (`uv build`), and publish a GitHub Release with auto-generated notes.
+
 ## License
 By contributing, you agree that your contributions will be licensed under its MIT License.
 
