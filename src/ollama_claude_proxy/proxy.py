@@ -14,16 +14,16 @@ License: MIT License
 Copyright (c) 2025 Philip A Senger
 """
 
-import os
 import json
 import logging
+import os
 import time
-from datetime import datetime
-from typing import Dict, List, Optional, Any
 from dataclasses import dataclass
+from datetime import datetime
+from typing import Any, Dict, List, Optional
 
 import requests
-from flask import Flask, request, jsonify, Response
+from flask import Flask, jsonify, request
 
 # Enhanced logging configuration
 logging.basicConfig(
@@ -119,7 +119,9 @@ class ClaudeProvider:
         claude_logger.info(f"[{request_id}] Input model: {model}")
         claude_logger.info(f"[{request_id}] Message count: {len(messages)}")
         claude_logger.info(
-            f"[{request_id}] Options - temp: {options.temperature}, top_p: {options.top_p}, max_tokens: {options.max_tokens}")
+            f"[{request_id}] Options - temp: {options.temperature}, "
+            f"top_p: {options.top_p}, max_tokens: {options.max_tokens}"
+        )
 
         # Log message details (with content length for privacy)
         for i, msg in enumerate(messages):
@@ -184,7 +186,9 @@ class ClaudeProvider:
             api_duration = time.time() - api_start_time
 
             claude_logger.info(
-                f"[{request_id}] Claude API response received - Status: {response.status_code}, Duration: {api_duration:.2f}s")
+                f"[{request_id}] Claude API response received - "
+                f"Status: {response.status_code}, Duration: {api_duration:.2f}s"
+            )
             claude_logger.debug(f"[{request_id}] Response headers: {dict(response.headers)}")
 
             response.raise_for_status()
@@ -222,7 +226,7 @@ class ClaudeProvider:
         except requests.exceptions.Timeout as e:
             claude_logger.error(f"[{request_id}] Claude API timeout after {time.time() - start_time:.2f}s: {e}")
             raise
-        except requests.exceptions.HTTPError as e:
+        except requests.exceptions.HTTPError:
             claude_logger.error(f"[{request_id}] Claude API HTTP error - Status: {response.status_code}")
             try:
                 error_data = response.json()
@@ -471,7 +475,9 @@ def chat():
         )
 
         api_logger.debug(
-            f"[{request_id}] Parsed options: temp={options.temperature}, top_p={options.top_p}, max_tokens={options.max_tokens}")
+            f"[{request_id}] Parsed options: temp={options.temperature}, "
+            f"top_p={options.top_p}, max_tokens={options.max_tokens}"
+        )
 
         # Get chat response from Claude
         api_logger.info(f"[{request_id}] Forwarding to Claude API")
@@ -547,7 +553,7 @@ if __name__ == '__main__':
     proxy_logger.info("=" * 60)
     proxy_logger.info("STARTING OLLAMA-TO-CLAUDE PROXY SERVER")
     proxy_logger.info("=" * 60)
-    proxy_logger.info(f"Server configuration:")
+    proxy_logger.info("Server configuration:")
     proxy_logger.info(f"  - Port: {FLASK_PORT}")
     proxy_logger.info(f"  - Log level: {LOG_LEVEL}")
     proxy_logger.info(f"  - Available models: {len(OLLAMA_TO_CLAUDE_MAPPING)}")
