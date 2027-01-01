@@ -26,9 +26,14 @@ We use GitHub issues to track public bugs. Report a bug by [opening a new issue]
 - What actually happens
 - Notes (possibly including why you think this might be happening, or stuff you tried that didn't work)
 
-## Only pull requests
+## Pull Requests & Branching
 
-Only pull requests from **dev** get to **main**, and should be based on **main** as well as gpg signed. 
+This repository uses **trunk-based development** on **`main`**:
+
+- Create a short-lived branch from `main` for each change (for example, `fix/...`, `feat/...`, or `docs/...`).
+- Open a pull request directly against `main`.
+- Keep commits signed (GPG/SSH).
+- Pull requests are **squash-merged** into `main`, and branches are automatically deleted after merge.
 
 ## License
 By contributing, you agree that your contributions will be licensed under its MIT License.
