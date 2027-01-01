@@ -1,5 +1,7 @@
 # Ollama to Claude API Proxy
 
+[![CI](https://github.com/psenger/ollama-claude-proxy/actions/workflows/ci.yml/badge.svg)](https://github.com/psenger/ollama-claude-proxy/actions/workflows/ci.yml)
+
 A Python application that serves as a proxy between Ollama API interface and Anthropic's Claude API. This enables IDE plugins and tools that support Ollama to work seamlessly with Claude models.
 
 ## Author
@@ -39,32 +41,24 @@ The following Ollama model names are mapped to Claude 4 models:
 
 ### Prerequisites
 
-- Python 3.9 or higher
+- Python 3.10 or higher
+- [uv](https://docs.astral.sh/uv/) (recommended)
 - Anthropic API key
 
 ### Setup Steps
 
-1. **Clone or download the project files**:
+1. **Clone the repository**:
    ```bash
-   # Create project directory
-   mkdir ollama-claude-proxy
+   git clone https://github.com/psenger/ollama-claude-proxy.git
    cd ollama-claude-proxy
-   
-   # Copy the main.py and requirements.txt files to this directory
    ```
 
-2. **Create and activate a virtual environment** (recommended):
+2. **Install dependencies**:
    ```bash
-   python3 -m venv venv
-   source venv/bin/activate  # On Windows: venv\Scripts\activate
+   uv sync
    ```
 
-3. **Install dependencies**:
-   ```bash
-   pip install -r requirements.txt
-   ```
-
-4. **Set environment variables**:
+3. **Set environment variables**:
    ```bash
    # Required: Your Anthropic API key
    export ANTHROPIC_API_KEY="your-anthropic-api-key-here"
@@ -85,9 +79,9 @@ The following Ollama model names are mapped to Claude 4 models:
    $env:FLASK_PORT="11434"
    ```
 
-5. **Run the application**:
+4. **Run the application**:
    ```bash
-   python main.py
+   uv run ollama-claude-proxy
    ```
 
 The server will start and display:
@@ -256,18 +250,28 @@ curl -X POST http://localhost:11434/api/chat \
 ### Project Structure
 ```
 ollama-claude-proxy/
-├── CONTRIBUTING.md    # How to contribute
-├── Dockerfile         # Docker
-├── LICENSE            # Liscense
-├── README.md          # This file
-├── proxy.py           # Main application file
-├── requirements.txt   # Python dependencies      
-└── venv/              # Virtual environment (created during setup)
+├── .github/
+│   ├── CODEOWNERS
+│   ├── workflows/
+│   └── ...
+├── src/
+│   └── ollama_claude_proxy/
+│       ├── __init__.py
+│       ├── __main__.py        # CLI / module entry point
+│       └── proxy.py           # Main application file
+├── tests/
+│   └── test_proxy.py          # Unit tests (90% coverage gate)
+├── CONTRIBUTING.md            # How to contribute
+├── Dockerfile                 # Docker image definition
+├── LICENSE                    # License
+├── README.md                  # This file
+├── pyproject.toml             # Project metadata and tool config
+└── uv.lock                    # Locked dependencies
 ```
 
 ### Adding New Models
 
-To add support for new Claude models, update the `OLLAMA_TO_CLAUDE_MAPPING` dictionary in `main.py`:
+To add support for new Claude models, update the `OLLAMA_TO_CLAUDE_MAPPING` dictionary in `src/ollama_claude_proxy/proxy.py`:
 
 ```python
 OLLAMA_TO_CLAUDE_MAPPING = {
