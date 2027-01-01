@@ -1,0 +1,83 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1280" height="640" viewBox="0 0 1280 640" role="img" aria-label="Ollama Claude Proxy — GitHub Social Preview">
+  <defs>
+    <linearGradient id="bg" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#0f172a"/>
+      <stop offset="55%" stop-color="#111827"/>
+      <stop offset="100%" stop-color="#1e1b4b"/>
+    </linearGradient>
+    <linearGradient id="accent" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#38bdf8"/>
+      <stop offset="50%" stop-color="#818cf8"/>
+      <stop offset="100%" stop-color="#fb923c"/>
+    </linearGradient>
+    <radialGradient id="glowLeft" cx="25%" cy="40%" r="40%">
+      <stop offset="0%" stop-color="#38bdf8" stop-opacity="0.18"/>
+      <stop offset="100%" stop-color="#38bdf8" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="glowRight" cx="78%" cy="62%" r="40%">
+      <stop offset="0%" stop-color="#fb923c" stop-opacity="0.16"/>
+      <stop offset="100%" stop-color="#fb923c" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+
+  <rect width="1280" height="640" fill="url(#bg)"/>
+  <rect width="1280" height="640" fill="url(#glowLeft)"/>
+  <rect width="1280" height="640" fill="url(#glowRight)"/>
+
+  <!-- Subtle dot grid -->
+  <g fill="#94a3b8" opacity="0.10">
+    <circle cx="100" cy="80" r="2"/><circle cx="160" cy="80" r="2"/><circle cx="220" cy="80" r="2"/>
+    <circle cx="1060" cy="560" r="2"/><circle cx="1120" cy="560" r="2"/><circle cx="1180" cy="560" r="2"/>
+    <circle cx="1060" cy="500" r="2"/><circle cx="1120" cy="500" r="2"/><circle cx="1180" cy="500" r="2"/>
+  </g>
+
+  <!-- Safe-area card frame -->
+  <rect x="96" y="88" width="1088" height="464" rx="28" fill="#0b1220" fill-opacity="0.65" stroke="#334155" stroke-width="1.5"/>
+
+  <!-- Top accent bar -->
+  <rect x="96" y="88" width="1088" height="6" rx="3" fill="url(#accent)"/>
+
+  <!-- Bridge diagram -->
+  <g transform="translate(360, 178)">
+    <!-- Ollama node -->
+    <rect x="0" y="0" width="210" height="72" rx="16" fill="#0f2942" stroke="#38bdf8" stroke-width="2"/>
+    <text x="105" y="33" font-family="ui-sans-serif, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif" font-size="18" font-weight="700" fill="#e0f2fe" text-anchor="middle">Ollama API</text>
+    <text x="105" y="55" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="13" fill="#7dd3fc" text-anchor="middle">:11434 /api/chat</text>
+
+    <!-- Arrow connector -->
+    <rect x="216" y="34" width="128" height="4" rx="2" fill="url(#accent)"/>
+    <polygon points="342,27 356,36 342,45" fill="#fb923c"/>
+    <circle cx="280" cy="36" r="14" fill="#1e293b" stroke="#818cf8" stroke-width="2"/>
+    <text x="280" y="41" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="13" font-weight="700" fill="#e2e8f0" text-anchor="middle">⇄</text>
+
+    <!-- Claude node -->
+    <rect x="358" y="0" width="210" height="72" rx="16" fill="#2c1d18" stroke="#fb923c" stroke-width="2"/>
+    <text x="463" y="33" font-family="ui-sans-serif, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif" font-size="18" font-weight="700" fill="#ffedd5" text-anchor="middle">Claude API</text>
+    <text x="463" y="55" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="13" fill="#fdba74" text-anchor="middle">Anthropic /v1</text>
+  </g>
+
+  <!-- Main Title -->
+  <text x="640" y="352" font-family="ui-sans-serif, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif" font-size="60" font-weight="800" fill="#f8fafc" text-anchor="middle" letter-spacing="-1">
+    ollama-claude-proxy
+  </text>
+
+  <!-- Tagline -->
+  <text x="640" y="410" font-family="ui-sans-serif, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif" font-size="26" font-weight="400" fill="#cbd5e1" text-anchor="middle">
+    Use Anthropic Claude models through any Ollama-compatible IDE plugin or tool
+  </text>
+
+  <!-- Pills -->
+  <g transform="translate(335, 456)" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="16" font-weight="600">
+    <rect x="0" y="0" width="150" height="38" rx="19" fill="#1e293b" stroke="#475569" stroke-width="1"/>
+    <text x="75" y="25" fill="#7dd3fc" text-anchor="middle">Python 3.10+</text>
+
+    <rect x="168" y="0" width="130" height="38" rx="19" fill="#1e293b" stroke="#475569" stroke-width="1"/>
+    <text x="233" y="25" fill="#c4b5fd" text-anchor="middle">Flask Proxy</text>
+
+    <rect x="316" y="0" width="144" height="38" rx="19" fill="#1e293b" stroke="#475569" stroke-width="1"/>
+    <text x="388" y="25" fill="#fdba74" text-anchor="middle">Docker Ready</text>
+
+    <rect x="478" y="0" width="132" height="38" rx="19" fill="#1e293b" stroke="#475569" stroke-width="1"/>
+    <text x="544" y="25" fill="#86efac" text-anchor="middle">MIT License</text>
+  </g>
+</svg>

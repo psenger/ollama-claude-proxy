@@ -1,58 +1,191 @@
-# Contributing to Ollama-Claude-Proxy
+# Contributing to ollama-claude-proxy
 
-We love your input! We want to make contributing to Ollama-Claude-Proxy as easy and transparent as possible, whether it's:
+Thanks for contributing! This guide is the operational contract for both
+**human developers** and **AI coding agents**, covering everything from opening
+an issue to shipping a tagged release.
 
-- Reporting a bug
-- Discussing the current state of the code
-- Submitting a fix
-- Proposing new features
-- Becoming a maintainer
+For project overview and usage, see [README.md](./README.md). For security
+reports, see [SECURITY.md](./SECURITY.md). All contributions are licensed under
+the [MIT License](./LICENSE).
 
-## Any contributions you make will be under the MIT Software License
-In short, when you submit code changes, your submissions are understood to be under the same [MIT License](http://choosealicense.com/licenses/mit/) that covers the project. Feel free to contact the maintainers if that's a concern.
+## Raising issues and logging bugs
 
-## Report bugs using Github's [issue tracker](https://github.com/psenger/ollama-claude-proxy/issues)
-We use GitHub issues to track public bugs. Report a bug by [opening a new issue](https://github.com/psenger/ollama-claude-proxy/issues/new); it's that easy!
+Use the GitHub issue forms in [`.github/ISSUE_TEMPLATE/`](./.github/ISSUE_TEMPLATE/):
 
-## Write bug reports with detail, background, and sample code
+- **Bug report:** [`.github/ISSUE_TEMPLATE/bug_report.yml`](./.github/ISSUE_TEMPLATE/bug_report.yml)
+  — include summary, steps to reproduce (or a `curl` snippet), expected vs
+  actual behavior, logs/HTTP status codes, and environment details.
+- **Feature request:** [`.github/ISSUE_TEMPLATE/feature_request.yml`](./.github/ISSUE_TEMPLATE/feature_request.yml)
+  — include problem statement, proposed solution, and alternatives considered.
+- **Security vulnerability:** **never** open a public issue; follow
+  [SECURITY.md](./SECURITY.md).
 
-**Great Bug Reports** tend to have:
+Blank issues are disabled (see [`.github/ISSUE_TEMPLATE/config.yml`](./.github/ISSUE_TEMPLATE/config.yml)).
 
-- A quick summary and/or background
-- Steps to reproduce
-  - Be specific!
-  - Give sample code if you can.
-- What you expected would happen
-- What actually happens
-- Notes (possibly including why you think this might be happening, or stuff you tried that didn't work)
+## Feature and bug workflow
 
-## Pull Requests & Branching
+All code changes go through a pull request targeting `main` and are reviewed
+under [`.github/CODEOWNERS`](./.github/CODEOWNERS) (`* @psenger`).
 
-This repository uses **trunk-based development** on **`main`**:
+```mermaid
+flowchart LR
+  A["Issue / Bug Report"] --> B["Triage & CODEOWNERS Feedback"]
+  B --> C["Short-lived Branch from main"]
+  C --> D["Implement + Tests (>=90% cov)"]
+  D --> E["PR to main (CI + Signed Commits)"]
+  E --> F["Review & Squash Merge"]
+  F --> G["Auto-delete Branch / Tag Release"]
+```
 
-- Create a short-lived branch from `main` for each change (for example, `fix/...`, `feat/...`, or `docs/...`).
-- Open a pull request directly against `main`.
-- Keep commits signed (GPG/SSH).
-- Pull requests are **squash-merged** into `main`, and branches are automatically deleted after merge.
+- **New feature:** open a feature request → get scope feedback from `@psenger`
+  → cut a branch from `main` → implement with unit tests → open a PR linking
+  the issue (`Closes #<n>`) → pass CI → squash merge.
+- **Bug fix:** log a bug report → reproduce with a failing test in
+  [`tests/test_proxy.py`](./tests/test_proxy.py) → cut a branch from `main` →
+  fix and verify → open a PR linking the issue → pass CI → squash merge.
 
-## Releasing
+## Branching strategy and cutting branches
 
-Releases use Semantic Versioning (`vMAJOR.MINOR.PATCH`) triggered by pushing a signed tag on `main`:
+This repository uses **trunk-based development** on **`main`** (the only
+long-lived branch; the former `dev` branch has been retired).
 
-1. Update `version` in `pyproject.toml` on a short-lived branch and merge the PR into `main`.
-2. Pull the latest `main`:
-   ```bash
-   git checkout main && git pull
-   ```
-3. Create and push a signed version tag matching `pyproject.toml`:
-   ```bash
-   git tag -s v0.1.0 -m "Release v0.1.0"
-   git push origin v0.1.0
-   ```
-4. GitHub Actions (`.github/workflows/release.yml`) will verify the tag matches `pyproject.toml`, run `ruff` and `pytest` (90% coverage gate), build the package (`uv build`), and publish a GitHub Release with auto-generated notes.
+### GitHub repository rules (verified via `gh`)
 
-## License
-By contributing, you agree that your contributions will be licensed under its MIT License.
+- **Default branch:** `main` (ruleset `main`, ID `11183762`)
+- **Protection rules:** blocks deletion and force-push, requires pull requests
+  (1 approving review, dismiss stale reviews on push, require review thread
+  resolution, require extra approval for unattributed changes), requires
+  **signed commits**, and allows Admin bypass (`always`).
+- **Merge strategy:** **squash merge only** (merge commits and rebase disabled).
+- **Delete on merge:** enabled (`deleteBranchOnMerge: true`).
 
-## References
-This document was adapted from the open-source contribution guidelines for [Facebook's Draft](https://github.com/facebook/draft-js/blob/a9316a723f9e918afde44dea68b5f9f39b7d9b00/CONTRIBUTING.md).
+### Cutting a branch
+
+Always start from an up-to-date `main`:
+
+```bash
+git checkout main
+git pull --prune
+git checkout -b <type>/<short-description>
+```
+
+Common branch prefixes: `feat/`, `fix/`, `docs/`, `refactor/`, `chore/`.
+Include the issue number when relevant (for example, `fix/42-chat-timeout`).
+
+### Commit conventions
+
+Use Conventional Commits with **signed commits** (`-S`):
+
+```bash
+git commit -S -m "fix: handle empty Claude content block"
+```
+
+## Getting started with development
+
+### Prerequisites
+
+- Python **3.10+** (CI and Docker use Python **3.12**)
+- [`uv`](https://docs.astral.sh/uv/) for dependency management and locked installs
+- Git with GPG or SSH commit signing configured
+
+### Setup and local verification
+
+```bash
+git clone https://github.com/psenger/ollama-claude-proxy.git
+cd ollama-claude-proxy
+uv sync
+```
+
+Run the proxy locally:
+
+```bash
+export ANTHROPIC_API_KEY="your-anthropic-api-key"
+uv run ollama-claude-proxy
+```
+
+Verify lint, tests, and coverage (matches CI):
+
+```bash
+uv run ruff check .
+uv run pytest --cov=ollama_claude_proxy --cov-report=term-missing --cov-fail-under=90
+```
+
+Open a PR using [`.github/PULL_REQUEST_TEMPLATE.md`](./.github/PULL_REQUEST_TEMPLATE.md)
+and reference the related issue (for example, `Closes #12`).
+
+## Agentic SDLC
+
+This repository does not currently ship a dedicated `AGENTS.md`, `CLAUDE.md`,
+or `.agent-os/` configuration. When AI coding agents contribute:
+
+- Follow the exact branching, signing, testing, and PR rules in this guide.
+- **Autonomous:** inspect files, run local lint/tests, draft branches, edits,
+  and PRs scoped to the requested issue.
+- **Requires human / `@psenger` approval:** changing GitHub rulesets or repo
+  settings, closing/merging PRs, deleting branches, or pushing release tags.
+
+## Specs and artifacts
+
+- No separate `specs/`, `rfcs/`, or `adr/` directory is currently maintained.
+- Track plans, bug reports, and checklists directly in GitHub Issues and PRs.
+- Build artifacts (`dist/`, `build/`), virtual environments (`.venv/`, `venv/`),
+  caches (`.pytest_cache/`, `.coverage`), and local secrets (`.env`) are
+  gitignored (see [`.gitignore`](./.gitignore)).
+
+## Documentation layout
+
+Keep documentation concise and avoid duplicating content across root files:
+
+| Path | Responsibility |
+| --- | --- |
+| [`README.md`](./README.md) | Landing page, quickstart, configuration, API usage |
+| [`CONTRIBUTING.md`](./CONTRIBUTING.md) | Operational contract for humans and AI agents |
+| [`SECURITY.md`](./SECURITY.md) | Supported versions and vulnerability reporting |
+| [`LICENSE`](./LICENSE) | MIT license text |
+| `docs/assets/` | Brand assets (`.svg` source and `.png` exports) |
+
+## Testing, quality gates, and Definition of Done
+
+- **Testing style:** unit tests with `pytest` and `unittest.mock` (no live
+  Anthropic API calls in tests).
+- **Test suite:** [`tests/test_proxy.py`](./tests/test_proxy.py)
+- **Lint config:** `[tool.ruff]` in [`pyproject.toml`](./pyproject.toml)
+  (`select = ["E", "F", "I"]`, line length 120, Python 3.10 target).
+- **Coverage gate:** `fail_under = 90` configured in
+  [`pyproject.toml`](./pyproject.toml) and enforced by
+  [`.github/workflows/ci.yml`](./.github/workflows/ci.yml).
+- **CI checks:** `uv sync --frozen`, `uv run ruff check .`, and
+  `uv run pytest --cov=ollama_claude_proxy --cov-report=term-missing --cov-fail-under=90`.
+
+### Definition of Done
+
+- [ ] Changes are surgical and scoped strictly to the linked issue.
+- [ ] Commits are signed and follow Conventional Commits.
+- [ ] `uv run ruff check .` passes with zero errors.
+- [ ] **All** unit tests pass and coverage meets the **90%** gate.
+- [ ] Documentation (including `README.md` and `CONTRIBUTING.md`) is updated
+      if behavior, configuration, or workflow changed.
+- [ ] PR is filled out using [`.github/PULL_REQUEST_TEMPLATE.md`](./.github/PULL_REQUEST_TEMPLATE.md)
+      and linked to the issue.
+
+## Deployment, artifact storage, and distribution
+
+- **Versioning:** Semantic Versioning (`vMAJOR.MINOR.PATCH`) sourced from
+  `project.version` in [`pyproject.toml`](./pyproject.toml) and exposed as
+  `ollama_claude_proxy.__version__`.
+- **Dependency updates:** weekly Dependabot PRs for `uv` and `github-actions`,
+  assigned to `@psenger` (see [`.github/dependabot.yml`](./.github/dependabot.yml)).
+- **Container image:** built from [`Dockerfile`](./Dockerfile) (Python
+  3.12-slim, locked `uv` deps, non-root user, stdlib `HEALTHCHECK`).
+- **Release process:** manual signed tag push triggers
+  [`.github/workflows/release.yml`](./.github/workflows/release.yml), which
+  verifies the tag matches `pyproject.toml`, runs `ruff` and `pytest` (90% gate),
+  builds wheel/sdist via `uv build`, and publishes artifacts to **GitHub
+  Releases** with auto-generated notes. No PyPI or container registry publish
+  pipeline is configured yet.
+
+```bash
+git checkout main && git pull --prune
+git tag -s v0.1.0 -m "Release v0.1.0"
+git push origin v0.1.0
+```
