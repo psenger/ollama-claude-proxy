@@ -59,7 +59,10 @@ curl http://localhost:11434/api/tags
 | `GET` | `/` | Health check (returns `Ollama is running`) |
 | `GET` | `/api/tags` | Lists available model aliases in Ollama format |
 | `POST` | `/api/show` | Returns model metadata in Ollama format |
-| `POST` | `/api/chat` | Forwards chat completions to Anthropic Claude API |
+| `POST` | `/api/chat` | Forwards chat completions to Anthropic Claude API (non-streaming JSON response) |
+
+> **Note:** Streaming (`"stream": true`) is not yet implemented — `/api/chat`
+> always returns a single JSON response with `"done": true`.
 
 ## Model mappings
 
@@ -74,6 +77,10 @@ Defined in `OLLAMA_TO_CLAUDE_MAPPING` in
 | `claude-4-opus:latest` | `claude-4-opus-20250514` |
 | `claude-sonnet` | `claude-4-sonnet-20250514` |
 | `claude-opus` | `claude-4-opus-20250514` |
+
+> **Note:** Unmapped model names are passed through directly to the Anthropic
+> API, so you can request newer Claude model IDs without editing the mapping
+> table.
 
 ## Usage
 
@@ -132,10 +139,13 @@ Build and run using [`Dockerfile`](./Dockerfile) (Python 3.12-slim, locked
 
 ```bash
 docker build -t ollama-claude-proxy .
-docker run --rm -p 11434:11434 \
+docker run --rm -p 127.0.0.1:11434:11434 \
   -e ANTHROPIC_API_KEY="your-anthropic-api-key" \
   ollama-claude-proxy
 ```
+
+> If Ollama is already running on port `11434`, pass a different port via
+> `FLASK_PORT` (for example `-e FLASK_PORT=11435 -p 127.0.0.1:11435:11435`).
 
 ## Development
 
@@ -173,6 +183,6 @@ This project is licensed under the [MIT License](./LICENSE).
 
 **Bridge your existing Ollama workflow to Claude in seconds.**
 
-[Report Bug](./.github/ISSUE_TEMPLATE/bug_report.yml) • [Request Feature](./.github/ISSUE_TEMPLATE/feature_request.yml) • [Security](./SECURITY.md)
+[Report Bug](https://github.com/psenger/ollama-claude-proxy/issues/new?template=bug_report.yml) • [Request Feature](https://github.com/psenger/ollama-claude-proxy/issues/new?template=feature_request.yml) • [Security](./SECURITY.md)
 
 </div>
