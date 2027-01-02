@@ -142,7 +142,7 @@ def test_chat_success_with_system_and_debug_logging(client, monkeypatch):
     assert data["done"] is True
 
     sent_payload = mock_post.call_args.kwargs["json"]
-    assert sent_payload["model"] == "claude-4-sonnet-20250514"
+    assert sent_payload["model"] == "claude-sonnet-4-6"
     assert sent_payload["system"] == "s" * 150
     assert sent_payload["max_tokens"] == 512
     assert sent_payload["messages"] == [{"role": "user", "content": "u" * 150}]
@@ -258,3 +258,79 @@ def test_debug_logging_long_response_json(client, monkeypatch):
     monkeypatch.setattr(proxy_module, "LOG_LEVEL", "DEBUG")
     resp = client.get("/api/tags")
     assert resp.status_code == 200
+
+
+def test_get_version(client):
+    resp = client.get("/api/version")
+    assert resp.status_code == 200
+    assert resp.get_json() == {"version": "0.14.0"}
+
+
+def test_show_model_accepts_model_key_and_capabilities(client):
+    resp = client.post("/api/show", json={"model": "claude-sonnet-4.6"})
+    assert resp.status_code == 200
+    data = resp.get_json()
+    assert data["name"] == "claude-sonnet-4-6"
+    assert data["capabilities"] == ["completion", "tools", "vision"]
+    assert data["model_info"]["claude.context_length"] == 1000000
+
+
+def test_show_model_missing_body(client):
+    resp = client.post("/api/show", data="null", content_type="application/json")
+    assert resp.status_code == 400
+    assert resp.get_json()["error"] == "Model name is required"
+
+
+def test_custom_anthropic_base_url():
+    custom = ClaudeProvider(api_key="sk-test-key-1234567890", base_url="http://localhost:8787/v1/")
+    assert custom.base_url == "http://localhost:8787/v1"
+
+
+def test_generate_success(client):
+    mock_resp = _make_mock_response(
+        status_code=200,
+        json_data={
+            "content": [{"text": "hello back"}],
+            "usage": {"input_tokens": 5, "output_tokens": 2},
+        },
+    )
+    with patch.object(proxy_module.claude_provider.session, "post", return_value=mock_resp) as mock_post:
+        resp = client.post("/api/generate", json={"model": "claude-opus-4.8", "prompt": "hi"})
+    assert resp.status_code == 200
+    data = resp.get_json()
+    assert data["response"] == "hello back"
+    assert data["done"] is True
+    assert data["prompt_eval_count"] == 5
+    assert data["eval_count"] == 2
+    sent_payload = mock_post.call_args.kwargs["json"]
+    assert sent_payload["model"] == "claude-opus-4-8"
+    assert sent_payload["max_tokens"] == 128000
+
+
+def test_generate_missing_body(client):
+    resp = client.post("/api/generate", data="null", content_type="application/json")
+    assert resp.status_code == 400
+    assert resp.get_json()["error"] == "Request body is required"
+
+
+def test_generate_error_handlers(client):
+    with patch.object(
+        proxy_module.claude_provider.session,
+        "post",
+        side_effect=requests.exceptions.Timeout("slow"),
+    ):
+        assert client.post("/api/generate", json={"prompt": "hi"}).status_code == 504
+
+    mock_http_err = _make_mock_response(status_code=500, json_data={"error": "bad"})
+    with patch.object(proxy_module.claude_provider.session, "post", return_value=mock_http_err):
+        assert client.post("/api/generate", json={"prompt": "hi"}).status_code == 502
+
+    with patch.object(
+        proxy_module.claude_provider.session,
+        "post",
+        side_effect=requests.exceptions.ConnectionError("down"),
+    ):
+        assert client.post("/api/generate", json={"prompt": "hi"}).status_code == 502
+
+    with patch.object(proxy_module.claude_provider, "chat", side_effect=RuntimeError("boom")):
+        assert client.post("/api/generate", json={"prompt": "hi"}).status_code == 500
