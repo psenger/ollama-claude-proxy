@@ -57,26 +57,26 @@ curl http://localhost:11434/api/tags
 | Method | Path | Description |
 | --- | --- | --- |
 | `GET` | `/` | Health check (returns `Ollama is running`) |
+| `GET` | `/api/version` | Returns an Ollama-compatible API version for client discovery |
 | `GET` | `/api/tags` | Lists available model aliases in Ollama format |
-| `POST` | `/api/show` | Returns model metadata in Ollama format |
+| `POST` | `/api/show` | Returns model metadata and capabilities (`model` or `name` key) |
+| `POST` | `/api/generate` | Single-turn generation (non-streaming JSON response) |
 | `POST` | `/api/chat` | Forwards chat completions to Anthropic Claude API (non-streaming JSON response) |
 
 > **Note:** Streaming (`"stream": true`) is not yet implemented — `/api/chat`
-> always returns a single JSON response with `"done": true`.
+> and `/api/generate` always return a single JSON response with `"done": true`.
 
 ## Model mappings
 
 Defined in `OLLAMA_TO_CLAUDE_MAPPING` in
 [`src/ollama_claude_proxy/proxy.py`](./src/ollama_claude_proxy/proxy.py):
 
-| Ollama model name | Claude model ID |
-| --- | --- |
-| `claude-4-sonnet` | `claude-4-sonnet-20250514` |
-| `claude-4-sonnet:latest` | `claude-4-sonnet-20250514` |
-| `claude-4-opus` | `claude-4-opus-20250514` |
-| `claude-4-opus:latest` | `claude-4-opus-20250514` |
-| `claude-sonnet` | `claude-4-sonnet-20250514` |
-| `claude-opus` | `claude-4-opus-20250514` |
+| Ollama model name | Claude model ID | Default max tokens |
+| --- | --- | --- |
+| `claude-sonnet-4.6` | `claude-sonnet-4-6` | `64000` |
+| `claude-opus-4.8` | `claude-opus-4-8` | `128000` |
+| `claude-sonnet` | `claude-sonnet-4-6` | `64000` |
+| `claude-opus` | `claude-opus-4-8` | `128000` |
 
 > **Note:** Unmapped model names are passed through directly to the Anthropic
 > API, so you can request newer Claude model IDs without editing the mapping
@@ -125,6 +125,7 @@ http://localhost:11434
 | Variable | Required | Default | Description |
 | --- | --- | --- | --- |
 | `ANTHROPIC_API_KEY` | Yes | — | Your Anthropic API key |
+| `ANTHROPIC_BASE_URL` | No | `https://api.anthropic.com/v1` | Upstream Anthropic-compatible API base URL (e.g. a Headroom proxy) |
 | `FLASK_PORT` | No | `11434` | Port the Flask server listens on |
 | `LOG_LEVEL` | No | `INFO` | Python logging level (e.g. `INFO`, `DEBUG`) |
 

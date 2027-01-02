@@ -39,6 +39,7 @@ proxy_logger = logging.getLogger('proxy_server')
 
 # Configuration
 ANTHROPIC_API_KEY = os.getenv('ANTHROPIC_API_KEY')
+ANTHROPIC_BASE_URL = os.getenv('ANTHROPIC_BASE_URL', 'https://api.anthropic.com/v1').rstrip('/')
 FLASK_PORT = int(os.getenv('FLASK_PORT', 11434))
 LOG_LEVEL = os.getenv('LOG_LEVEL', 'INFO').upper()
 
@@ -54,12 +55,16 @@ proxy_logger.info(f"Anthropic API key configured: {'Yes' if ANTHROPIC_API_KEY el
 
 # Model mappings from Ollama format to Claude format
 OLLAMA_TO_CLAUDE_MAPPING = {
-    'claude-4-sonnet': 'claude-4-sonnet-20250514',
-    'claude-4-sonnet:latest': 'claude-4-sonnet-20250514',
-    'claude-4-opus': 'claude-4-opus-20250514',
-    'claude-4-opus:latest': 'claude-4-opus-20250514',
-    'claude-sonnet': 'claude-4-sonnet-20250514',
-    'claude-opus': 'claude-4-opus-20250514'
+    'claude-sonnet-4.6': 'claude-sonnet-4-6',
+    'claude-opus-4.8': 'claude-opus-4-8',
+    'claude-sonnet': 'claude-sonnet-4-6',
+    'claude-opus': 'claude-opus-4-8',
+}
+
+# Default max output tokens by model family
+DEFAULT_MAX_TOKENS = {
+    'claude-sonnet-4-6': 64000,
+    'claude-opus-4-8': 128000,
 }
 
 # Reverse mapping for model details
@@ -97,10 +102,10 @@ class ChatResponse:
 class ClaudeProvider:
     """Anthropic Claude API provider"""
 
-    def __init__(self, api_key: str):
+    def __init__(self, api_key: str, base_url: Optional[str] = None):
         claude_logger.info("Initializing Claude provider")
         self.api_key = api_key[:8] + "..." if api_key else None  # Log partial key for security
-        self.base_url = "https://api.anthropic.com/v1"
+        self.base_url = (base_url or ANTHROPIC_BASE_URL).rstrip('/')
         self.session = requests.Session()
         self.session.headers.update({
             'x-api-key': api_key,
@@ -146,12 +151,13 @@ class ClaudeProvider:
             claude_logger.debug(f"[{request_id}] System content length: {len(system_content)}")
 
         # Prepare request payload
+        default_max_tokens = DEFAULT_MAX_TOKENS.get(claude_model, 64000)
         payload = {
             "model": claude_model,
             "messages": [{"role": m.role, "content": m.content} for m in chat_messages],
             "temperature": options.temperature,
             "top_p": options.top_p,
-            "max_tokens": options.max_tokens or 4096
+            "max_tokens": options.max_tokens or default_max_tokens
         }
 
         if system_content:
@@ -314,10 +320,14 @@ class ClaudeProvider:
             },
             "model_info": {
                 "general.architecture": "claude",
+                "general.basename": claude_model,
                 "general.file_type": 15,
-                "general.context_length": 200000,
+                "general.context_length": 1000000,
+                "claude.context_length": 1000000,
                 "general.parameter_count": parameter_count
             },
+            "capabilities": ["completion", "tools", "vision"],
+            "name": claude_model,
             "modified_at": current_time
         }
 
@@ -386,6 +396,13 @@ def health_check():
     return "Ollama is running"
 
 
+@app.route('/api/version', methods=['GET'])
+def get_version():
+    """Return Ollama-compatible API version for client discovery"""
+    api_logger.info("Version requested")
+    return jsonify({"version": "0.14.0"})
+
+
 @app.route('/api/tags', methods=['GET'])
 def get_tags():
     """Get list of available models"""
@@ -411,11 +428,14 @@ def show_model():
         data = request.get_json()
         api_logger.info("Model details requested")
 
-        if not data or 'name' not in data:
-            api_logger.warning("Model details request missing model name")
+        if not data:
+            api_logger.warning("Model details request missing body")
             return jsonify({"error": "Model name is required"}), 400
 
-        model_name = data['name']
+        model_name = data.get('model') or data.get('name')
+        if not model_name:
+            api_logger.warning("Model details request missing model name")
+            return jsonify({"error": "Model name is required"}), 400
         api_logger.info(f"Model details requested for: {model_name}")
 
         start_time = time.time()
@@ -446,7 +466,7 @@ def chat():
 
         # Parse and log request parameters
         messages_data = data.get('messages', [])
-        model = data.get('model', 'claude-sonnet')
+        model = data.get('model', 'claude-sonnet-4.6')
         options_data = data.get('options', {})
 
         api_logger.info(f"[{request_id}] Request params - model: {model}, messages: {len(messages_data)}")
@@ -529,6 +549,51 @@ def chat():
     except Exception as e:
         duration = time.time() - request_start_time
         api_logger.error(f"[{request_id}] Chat error after {duration:.2f}s: {e}", exc_info=True)
+        return jsonify({"error": str(e)}), 500
+
+
+@app.route('/api/generate', methods=['POST'])
+def generate():
+    """Handle single-turn generation requests"""
+    request_start_time = time.time()
+    try:
+        data = request.get_json()
+        if not data:
+            return jsonify({"error": "Request body is required"}), 400
+
+        prompt = data.get('prompt', '')
+        model = data.get('model', 'claude-sonnet-4.6')
+        options_data = data.get('options', {})
+
+        messages = [Message(role='user', content=prompt)]
+        options = ChatOptions(
+            temperature=float(options_data.get('temperature', 0.7)),
+            top_p=float(options_data.get('top_p', 0.9)),
+            max_tokens=options_data.get('max_tokens')
+        )
+
+        response = claude_provider.chat(messages, options, model)
+
+        return jsonify({
+            "model": model,
+            "created_at": response.created_at,
+            "response": response.content,
+            "done": True,
+            "prompt_eval_count": response.prompt_tokens,
+            "eval_count": response.completion_tokens
+        })
+
+    except requests.exceptions.Timeout as e:
+        api_logger.error(f"Generate timeout after {time.time() - request_start_time:.2f}s: {e}")
+        return jsonify({"error": f"Request timeout: {str(e)}"}), 504
+    except requests.exceptions.HTTPError as e:
+        api_logger.error(f"Generate Claude API HTTP error: {e}")
+        return jsonify({"error": f"Claude API error: {str(e)}"}), 502
+    except requests.exceptions.RequestException as e:
+        api_logger.error(f"Generate Claude API request failed: {e}")
+        return jsonify({"error": f"Claude API error: {str(e)}"}), 502
+    except Exception as e:
+        api_logger.error(f"Generate error: {e}", exc_info=True)
         return jsonify({"error": str(e)}), 500
 
 
