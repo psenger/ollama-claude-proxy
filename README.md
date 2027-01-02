@@ -7,6 +7,7 @@
 **Use Anthropic Claude models through any Ollama-compatible IDE plugin or tool.**
 
 [![CI](https://github.com/psenger/ollama-claude-proxy/actions/workflows/ci.yml/badge.svg)](https://github.com/psenger/ollama-claude-proxy/actions/workflows/ci.yml)
+[![Release](https://img.shields.io/github/v/release/psenger/ollama-claude-proxy)](https://github.com/psenger/ollama-claude-proxy/releases/latest)
 ![Python 3.10+](https://img.shields.io/badge/python-3.10%2B-3776ab)
 [![License: MIT](https://img.shields.io/badge/license-MIT-green.svg)](./LICENSE)
 
@@ -172,7 +173,8 @@ ollama-claude-proxy/
 ```
 
 For branching, testing gates, and release steps, see
-[CONTRIBUTING.md](./CONTRIBUTING.md).
+[CONTRIBUTING.md](./CONTRIBUTING.md). Pre-built wheel and source distributions
+are published on [GitHub Releases](https://github.com/psenger/ollama-claude-proxy/releases).
 
 ## License
 

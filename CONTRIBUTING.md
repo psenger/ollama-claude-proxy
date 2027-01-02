@@ -180,12 +180,17 @@ Keep documentation concise and avoid duplicating content across root files:
 - **Release process:** manual signed tag push triggers
   [`.github/workflows/release.yml`](./.github/workflows/release.yml), which
   verifies the tag matches `pyproject.toml`, runs `ruff` and `pytest` (90% gate),
-  builds wheel/sdist via `uv build`, and publishes artifacts to **GitHub
-  Releases** with auto-generated notes. No PyPI or container registry publish
-  pipeline is configured yet.
+  builds wheel (`.whl`) and source tarball (`.tar.gz`) artifacts via `uv build`,
+  and publishes them to
+  [GitHub Releases](https://github.com/psenger/ollama-claude-proxy/releases)
+  with auto-generated notes. No PyPI or container registry publish pipeline is
+  configured yet.
 
 ```bash
 git checkout main && git pull --prune
 git tag -s v0.1.0 -m "Release v0.1.0"
 git push origin v0.1.0
 ```
+
+> Bump `project.version` in `pyproject.toml` on a PR to `main` before creating
+> the next tag (for example, `v0.1.1` for fixes or `v0.2.0` for new features).
